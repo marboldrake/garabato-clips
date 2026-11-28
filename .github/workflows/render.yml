@@ -1,0 +1,236 @@
+name: Render short
+
+# Full pipeline in the cloud:
+#   plan (voice + timings + shards) -> frames (parallel shards) -> assemble (audio + MP4 + release)
+# Trigger it manually from the Actions tab, or just push a new short under shorts/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      short:
+        description: "Short folder under shorts/ (blank = every short)"
+        required: false
+        default: ""
+      chunks:
+        description: "Parallel frame shards (more = faster, more runners)"
+        required: false
+        default: "6"
+      mode:
+        description: "full = render the MP4, stills = quick contact-sheet preview"
+        type: choice
+        options: [full, stills]
+        default: full
+      make_release:
+        description: "Publish the MP4 as a GitHub Release"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "shorts/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'full' }}
+  CHUNKS: ${{ github.event_name == 'workflow_dispatch' && inputs.chunks || '6' }}
+  SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.short || '' }}
+  MAKE_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.make_release || false }}
+
+jobs:
+  plan:
+    name: Plan (voice, timing, shards)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      shorts: ${{ steps.plan.outputs.shorts }}
+      stills: ${{ steps.plan.outputs.stills }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb
+      - name: Python deps
+        run: pip install --disable-pip-version-check numpy pillow edge-tts
+      - name: Node deps
+        run: npm ci
+      - name: Syntax check
+        run: |
+          python -m py_compile pipeline/*.py
+          for f in pipeline/*.mjs engine/*.js; do node --check "$f"; done
+      - name: Plan
+        id: plan
+        run: python pipeline/ci_plan.py --mode "$MODE" --short "$SHORT" --chunks "$CHUNKS" --event "${{ github.event_name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: work/
+          retention-days: 3
+          if-no-files-found: error
+
+  frames:
+    name: Frames ${{ matrix.short }} [${{ matrix.start }}-${{ matrix.end }}]
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: work
+      - name: Render shard
+        env:
+          WEB: web
+          HEADLESS: "0"
+          NO_SANDBOX: "1"
+          RESUME: "1"
+        run: |
+          cd "work/${{ matrix.short }}"
+          xvfb-run -a -s "-screen 0 1080x1920x24" \
+            node "$GITHUB_WORKSPACE/pipeline/render.mjs" frames "${{ matrix.start }}-${{ matrix.end }}" 1 0.96
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.short }}-${{ matrix.shard }}
+          path: work/${{ matrix.short }}/frames
+          retention-days: 3
+          if-no-files-found: error
+
+  stills:
+    name: Stills ${{ matrix.short }}
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.stills) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: work
+      - name: Render stills
+        env:
+          WEB: web
+          HEADLESS: "0"
+          NO_SANDBOX: "1"
+          FRAMES: ${{ join(matrix.frames, ',') }}
+        run: |
+          cd "work/${{ matrix.short }}"
+          xvfb-run -a -s "-screen 0 1080x1920x24" \
+            node "$GITHUB_WORKSPACE/pipeline/render.mjs" stills "$FRAMES" 1 0.9
+          python "$GITHUB_WORKSPACE/pipeline/sheet.py" stills "$GITHUB_WORKSPACE/out/${{ matrix.short }}-stills.jpg" 4
+      - name: Upload contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ matrix.short }}
+          path: |
+            work/${{ matrix.short }}/stills/
+            out/${{ matrix.short }}-stills.jpg
+          retention-days: 7
+          if-no-files-found: error
+
+  assemble:
+    name: Assemble ${{ matrix.short }}
+    needs: [plan, frames]
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.shorts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Python deps
+        run: pip install --disable-pip-version-check numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: work
+      - name: Collect frame shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-${{ matrix.short }}-*
+          merge-multiple: true
+          path: work/${{ matrix.short }}/frames
+      - name: Audio and mix
+        run: |
+          python pipeline/audio_gen.py --work "work/${{ matrix.short }}"
+          python pipeline/mix.py --work "work/${{ matrix.short }}"
+      - name: Encode and QA
+        run: python pipeline/finish.py --work "work/${{ matrix.short }}"
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.short }}
+          path: |
+            out/${{ matrix.short }}.mp4
+            out/qa_sheet.jpg
+            out/summary.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Publish release
+        if: env.MAKE_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="render-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" "out/${{ matrix.short }}.mp4" \
+            --title "${{ matrix.title }}" \
+            --notes "Automatic render of \`shorts/${{ matrix.short }}\` (${{ matrix.total }} frames) from [${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})."

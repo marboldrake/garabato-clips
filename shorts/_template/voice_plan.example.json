@@ -1,0 +1,12 @@
+{
+  "_comment": "Delete this file to use a single-take TTS + silence alignment instead.",
+  "voice": "en-US-GuyNeural",
+  "total": 20.0,
+  "phrases": [
+    { "t": 0.0, "text": "A man sold the Eiffel Tower. Twice." },
+    { "t": 3.2, "text": "The first time, he was a con artist with a briefcase." },
+    { "t": 7.4, "text": "He told six scrap dealers the city wanted it gone." },
+    { "t": 11.6, "text": "They paid him in cash, then tried to dismantle it." },
+    { "t": 15.8, "text": "He came back a month later and sold it again." }
+  ]
+}

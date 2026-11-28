@@ -1,0 +1,29 @@
+{
+  "style": "march",
+  "bpm": 104,
+  "progression": [[57, [57, 60, 64]], [53, [53, 57, 60]], [55, [55, 59, 62]], [52, [52, 56, 59]]],
+  "music_end": 14.15,
+  "drone": true,
+  "sfx": [
+    { "t": 0.6, "kind": "whoosh", "gain": 0.5 },
+    { "t": 2.0667, "kind": "leaves", "gain": 0.35 },
+    { "t": 4.0, "kind": "thunk", "gain": 1.0 },
+    { "t": 5.8667, "kind": "rumble", "gain": 0.9 },
+    { "t": 6.2, "kind": "crash", "gain": 0.7 },
+    { "t": 6.5333, "kind": "whoosh", "gain": 0.35 },
+    { "t": 8.5, "kind": "cuckoo", "gain": 0.35 },
+    { "t": 9.2, "kind": "whoosh", "gain": 0.6 },
+    { "t": 9.5333, "kind": "snore", "gain": 0.45 },
+    { "t": 10.5333, "kind": "scrape", "gain": 0.6 },
+    { "t": 10.9833, "kind": "snore", "gain": 0.45 },
+    { "t": 13.0667, "kind": "ting", "gain": 0.55 },
+    { "t": 14.18, "kind": "sting", "gain": 0.85 },
+    { "t": 15.4667, "kind": "creak", "gain": 0.9 },
+    { "t": 15.7667, "kind": "creak", "gain": 0.7 },
+    { "t": 16.1333, "kind": "whoosh", "gain": 0.5 },
+    { "t": 16.1333, "kind": "water", "gain": 0.35 },
+    { "t": 17.8667, "kind": "creak", "gain": 1.0 },
+    { "t": 18.2667, "kind": "snap", "gain": 0.9 },
+    { "t": 19.3333, "kind": "splash", "gain": 0.9 }
+  ]
+}

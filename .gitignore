@@ -1,0 +1,16 @@
+# build / test leftovers
+node_modules/
+.npm-cache/
+.pw-browsers/
+.chrome-profile/
+.pylibs/
+.tmp/
+.venv/
+work/
+out/
+*.log
+test-webgl.mjs
+
+# OS
+.DS_Store
+Thumbs.db

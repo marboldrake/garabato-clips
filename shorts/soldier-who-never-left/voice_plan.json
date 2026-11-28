@@ -1,0 +1,16 @@
+{
+  "voice": "en-US-GuyNeural",
+  "total": 19.7333,
+  "comment": "Phrase starts match story.js shot timings (frame / 30). Each clip is fitted into its slot.",
+  "phrases": [
+    { "t": 0.0, "text": "A Roman soldier stood guard at a bridge for 30 years," },
+    { "t": 2.95, "text": "refusing to leave his post." },
+    { "t": 5.01, "text": "Even when the empire collapsed, he stayed." },
+    { "t": 7.5, "text": "People called him crazy." },
+    { "t": 9.29, "text": "But when workers finally removed his helmet," },
+    { "t": 11.79, "text": "they discovered a message carved inside:" },
+    { "t": 14.22, "text": "The bridge is not safe." },
+    { "t": 16.1, "text": "Beneath it," },
+    { "t": 16.74, "text": "the wooden supports had been slowly rotting for centuries." }
+  ]
+}
