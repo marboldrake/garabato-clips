@@ -73,14 +73,18 @@ def main():
         work = os.path.join("work", s)
         run(["node", "pipeline/prepare.mjs", "--short", f"shorts/{s}", "--work", work])
         info = json.load(open(os.path.join(REPO, work, "story_info.json")))
+        title = s.replace("-", " ").title()
+        sc = os.path.join(REPO, "shorts", s, "short.json")
+        if os.path.exists(sc):
+            title = json.load(open(sc)).get("title", title)
         if args.mode == "stills":
             frames = []
             for sh in info["shots"]:
                 for f in (sh["a"] + 2, sh["mid"], max(sh["a"] + 2, sh["b"] - 2)):
                     if f not in frames:
                         frames.append(f)
-            stills.append({"short": s, "title": s.replace("-", " ").title(), "frames": frames})
-            summary.append({"short": s, "title": s.replace("-", " ").title(), "total": info["total"]})
+            stills.append({"short": s, "title": title, "frames": frames})
+            summary.append({"short": s, "title": title, "total": info["total"]})
             continue
         run([sys.executable, "pipeline/plan.py", "--short", s, "--work", work,
              "--chunks", str(args.chunks)])

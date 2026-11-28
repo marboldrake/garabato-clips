@@ -265,6 +265,43 @@ def write_timing(outdir, phrases, words, duration, source):
               open(os.path.join(outdir, "phrases.json"), "w"), indent=1)
 
 
+def build_planned(engine, phrases_cfg, total, tmpdir):
+    import numpy as np
+    n_total = int(round(total * SR))
+    buf = np.zeros(n_total, np.float32)
+    phrases, words = [], []
+    for i, ph in enumerate(phrases_cfg):
+        start = float(ph["t"])
+        end_slot = float(phrases_cfg[i + 1]["t"]) if i + 1 < len(phrases_cfg) else total
+        slot = max(0.25, end_slot - start - 0.03)
+        wav, dur, speed = synth_fit(engine, ph["text"], os.path.join(tmpdir, f"p{i}"), slot, tmpdir, f"p{i}")
+        seg = decode(wav)
+        i0 = int(round(start * SR))
+        if i0 + len(seg) > n_total:
+            seg = seg[: max(0, n_total - i0)]
+        buf[i0:i0 + len(seg)] += seg
+        dur = len(seg) / SR
+        phrases.append({"text": ph["text"], "s": round(start, 3), "e": round(start + dur, 3)})
+        ws = ph["text"].split()
+        syl = [syllables(w) for w in ws]
+        tot_syl = sum(syl)
+        tt = start
+        for w, s_ in zip(ws, syl):
+            d = dur * s_ / tot_syl
+            words.append({"w": w, "s": round(tt, 3), "e": round(tt + d, 3)})
+            tt += d
+        print(f"phrase {i + 1}/{len(phrases_cfg)} t={start:6.2f} dur={dur:5.2f} speed={speed:4.2f} {ph['text'][:60]}")
+    return buf, phrases, words
+
+
+def build_flat(engine, text, tmpdir):
+    raw = os.path.join(tmpdir, "full.raw")
+    engine.synth(re.sub(r"\s+", " ", text.replace("\n", " ")).strip(), 1.0, raw)
+    trimmed = os.path.join(tmpdir, "full.wav")
+    trim_silence(raw, trimmed)
+    return decode(trimmed)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan")
@@ -295,31 +332,14 @@ def main():
             phrases_cfg = plan["phrases"]
             if total is None:
                 total = float(phrases_cfg[-1]["t"]) + 3.0
-            import numpy as np
-            n_total = int(round(total * SR))
-            buf = np.zeros(n_total, np.float32)
-            phrases, words = [], []
-            for i, ph in enumerate(phrases_cfg):
-                start = float(ph["t"])
-                end_slot = float(phrases_cfg[i + 1]["t"]) if i + 1 < len(phrases_cfg) else total
-                slot = max(0.25, end_slot - start - 0.03)
-                wav, dur, speed = synth_fit(engine, ph["text"], os.path.join(tmpdir, f"p{i}"), slot, tmpdir, f"p{i}")
-                seg = decode(wav)
-                i0 = int(round(start * SR))
-                if i0 + len(seg) > n_total:
-                    seg = seg[: max(0, n_total - i0)]
-                buf[i0:i0 + len(seg)] += seg
-                dur = len(seg) / SR
-                phrases.append({"text": ph["text"], "s": round(start, 3), "e": round(start + dur, 3)})
-                ws = ph["text"].split()
-                syl = [syllables(w) for w in ws]
-                tot_syl = sum(syl)
-                tt = start
-                for w, s_ in zip(ws, syl):
-                    d = dur * s_ / tot_syl
-                    words.append({"w": w, "s": round(tt, 3), "e": round(tt + d, 3)})
-                    tt += d
-                print(f"phrase {i + 1}/{len(phrases_cfg)} t={start:6.2f} dur={dur:5.2f} speed={speed:4.2f} {ph['text'][:60]}")
+            try:
+                buf, phrases, words = build_planned(engine, phrases_cfg, total, tmpdir)
+            except Exception as e:
+                if args.engine != "auto" or engine.name == "gtts":
+                    raise
+                print(f"{engine.name} failed ({e}); retrying every phrase with gtts")
+                engine = GttsEngine(voice)
+                buf, phrases, words = build_planned(engine, phrases_cfg, total, tmpdir)
             encode(buf, out)
             write_timing(args.timing_dir or os.path.join(os.path.dirname(out), "timing"),
                          phrases, words, total, f"tts-plan({engine.name})")
@@ -328,12 +348,16 @@ def main():
             body = text if text else ""
             if not body.strip():
                 raise SystemExit("empty script")
-            raw = os.path.join(tmpdir, "full.raw")
-            engine.synth(re.sub(r"\s+", " ", body.replace("\n", " ")).strip(), 1.0, raw)
-            trimmed = os.path.join(tmpdir, "full.wav")
-            trim_silence(raw, trimmed)
-            encode(decode(trimmed), out)
-            print(f"wrote {out} ({ffprobe_dur(trimmed):.2f}s) using {engine.name}")
+            try:
+                pcm = build_flat(engine, body, tmpdir)
+            except Exception as e:
+                if args.engine != "auto" or engine.name == "gtts":
+                    raise
+                print(f"{engine.name} failed ({e}); retrying with gtts")
+                engine = GttsEngine(voice)
+                pcm = build_flat(engine, body, tmpdir)
+            encode(pcm, out)
+            print(f"wrote {out} ({len(pcm) / SR:.2f}s) using {engine.name}")
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 

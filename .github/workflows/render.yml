@@ -45,7 +45,7 @@ env:
 jobs:
   plan:
     name: Plan (voice, timing, shards)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
@@ -88,7 +88,7 @@ jobs:
     name: Frames ${{ matrix.short }} [${{ matrix.start }}-${{ matrix.end }}]
     needs: plan
     if: needs.plan.outputs.mode == 'full'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -106,6 +106,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -135,7 +137,7 @@ jobs:
     name: Stills ${{ matrix.short }}
     needs: plan
     if: needs.plan.outputs.mode == 'stills'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -152,6 +154,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -184,7 +188,7 @@ jobs:
     name: Assemble ${{ matrix.short }}
     needs: [plan, frames]
     if: needs.plan.outputs.mode == 'full'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -234,3 +238,4 @@ jobs:
           gh release create "$TAG" "out/${{ matrix.short }}.mp4" \
             --title "${{ matrix.title }}" \
             --notes "Automatic render of \`shorts/${{ matrix.short }}\` (${{ matrix.total }} frames) from [${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})."
+
