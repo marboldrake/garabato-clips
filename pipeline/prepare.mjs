@@ -28,6 +28,10 @@ if (!fs.existsSync(path.join(shortDir, 'story.js'))) {
   console.error(`no story.js in ${shortDir}`);
   process.exit(2);
 }
+if (!fs.existsSync(path.join(shortDir, 'world.js'))) {
+  console.error(`no world.js in ${shortDir} (each short brings its own set built with createWorld)`);
+  process.exit(2);
+}
 
 const web = path.join(work, 'web');
 fs.rmSync(web, { recursive: true, force: true });
@@ -41,6 +45,7 @@ for (const f of engineFiles) {
 }
 fs.copyFileSync(path.join(engine, 'lib', 'three.module.js'), path.join(web, 'lib', 'three.module.js'));
 fs.copyFileSync(path.join(shortDir, 'story.js'), path.join(web, 'story.js'));
+fs.copyFileSync(path.join(shortDir, 'world.js'), path.join(web, 'world.js'));
 
 for (const f of ['voice.mp3', 'script.txt', 'audio.json', 'voice_plan.json', 'short.json']) {
   const src = path.join(shortDir, f);

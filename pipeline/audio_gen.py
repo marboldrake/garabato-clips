@@ -239,6 +239,21 @@ class Synth:
         t = np.arange(n) / SR
         return (self.hp(self.noise(d), 2000) * np.exp(-t * 120)).astype(np.float32)
 
+    def murmur(self, d=2.0):
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        s = self.lp(self.noise(d), 850) * (0.45 + 0.25 * np.sin(2 * np.pi * 1.7 * t) + 0.2 * np.sin(2 * np.pi * 3.1 * t + 1))
+        return (s * np.minimum(1, t / 0.5) * np.clip((d - t) / 0.6, 0, 1)).astype(np.float32)
+
+    def pipe(self, d=0.45):
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f = 523.25 * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t))
+        s = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.35 * np.sin(2 * np.pi * np.cumsum(f * 2) / SR)
+        breath = self.hp(self.lp(self.noise(d), 3500), 1200) * 0.12
+        e = np.minimum(1, t / 0.03) * np.clip((d - t) / 0.12, 0, 1)
+        return ((s * 0.5 + breath) * e).astype(np.float32)
+
 
 KINDS = {
     "whoosh": lambda s, d: s.whoosh(d or 0.5),
@@ -260,6 +275,8 @@ KINDS = {
     "pop": lambda s, d: s.pop(),
     "riser": lambda s, d: s.riser(d or 1.5),
     "click": lambda s, d: s.click(),
+    "murmur": lambda s, d: s.murmur(d or 2.0),
+    "pipe": lambda s, d: s.pipe(d or 0.45),
 }
 
 

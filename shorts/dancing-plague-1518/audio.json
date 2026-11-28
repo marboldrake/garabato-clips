@@ -1,0 +1,32 @@
+{
+  "style": "soft",
+  "bpm": 96,
+  "progression": [[50, [50, 53, 57]], [48, [48, 52, 55]], [45, [45, 48, 52]], [50, [50, 53, 57]]],
+  "music_end": 16.2,
+  "drone": true,
+  "sfx": [
+    { "t": 0.4, "kind": "whoosh", "gain": 0.45 },
+    { "t": 5.0, "kind": "bell", "gain": 0.4 },
+    { "t": 5.2, "kind": "murmur", "gain": 0.3, "dur": 2.2 },
+    { "t": 7.5, "kind": "bell", "gain": 0.35 },
+    { "t": 7.6, "kind": "thunk", "gain": 0.5 },
+    { "t": 7.95, "kind": "thunk", "gain": 0.35 },
+    { "t": 8.3, "kind": "thunk", "gain": 0.45 },
+    { "t": 8.65, "kind": "pipe", "gain": 0.3 },
+    { "t": 8.95, "kind": "thunk", "gain": 0.35 },
+    { "t": 9.3, "kind": "thunk", "gain": 0.45 },
+    { "t": 9.55, "kind": "pipe", "gain": 0.28 },
+    { "t": 9.9, "kind": "thunk", "gain": 0.35 },
+    { "t": 10.25, "kind": "thunk", "gain": 0.5 },
+    { "t": 10.5, "kind": "riser", "gain": 0.45, "dur": 1.2 },
+    { "t": 10.7, "kind": "pipe", "gain": 0.3 },
+    { "t": 11.1, "kind": "thunk", "gain": 0.4 },
+    { "t": 11.5, "kind": "thunk", "gain": 0.35 },
+    { "t": 11.9, "kind": "pop", "gain": 0.3 },
+    { "t": 12.4, "kind": "murmur", "gain": 0.25, "dur": 2.0 },
+    { "t": 14.55, "kind": "ting", "gain": 0.5 },
+    { "t": 16.2, "kind": "sting", "gain": 0.85 },
+    { "t": 17.2, "kind": "leaves", "gain": 0.3, "dur": 1.8 },
+    { "t": 19.3, "kind": "leaves", "gain": 0.25, "dur": 1.4 }
+  ]
+}

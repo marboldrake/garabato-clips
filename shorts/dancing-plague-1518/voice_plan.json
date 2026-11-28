@@ -1,0 +1,16 @@
+{
+  "voice": "en-US-GuyNeural",
+  "total": 20.0,
+  "comment": "Phrase starts match story.js shot timings (frame / 30). Slots are fitted, never stretched.",
+  "phrases": [
+    { "t": 0.0, "text": "In 1518, a woman began dancing in the streets of Strasbourg." },
+    { "t": 3.5, "text": "She could not stop." },
+    { "t": 5.0, "text": "Within a week, thirty people had joined her." },
+    { "t": 7.6, "text": "The city hired musicians, believing music would cure them." },
+    { "t": 10.5, "text": "It only made them dance harder." },
+    { "t": 12.4, "text": "Some danced for days without sleep." },
+    { "t": 14.6, "text": "Doctors blamed overheated blood." },
+    { "t": 16.2, "text": "By September, it was over." },
+    { "t": 18.0, "text": "Nobody knows why." }
+  ]
+}
