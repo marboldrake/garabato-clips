@@ -1,5 +1,7 @@
 # Garabato Clips
 
+[![Render short](https://github.com/marboldrake/garabato-clips/actions/workflows/render.yml/badge.svg)](https://github.com/marboldrake/garabato-clips/actions/workflows/render.yml)
+
 Cartoon shorts generated end to end, rendered in GitHub Actions.
 
 <img src="docs/preview.jpg" alt="The Soldier Who Never Left - four frames" width="300">

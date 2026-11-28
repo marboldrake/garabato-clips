@@ -161,6 +161,11 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python deps
+        run: pip install --disable-pip-version-check pillow
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -172,6 +177,7 @@ jobs:
           NO_SANDBOX: "1"
           FRAMES: ${{ join(matrix.frames, ',') }}
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
           cd "work/${{ matrix.short }}"
           xvfb-run -a -s "-screen 0 1080x1920x24" \
             node "$GITHUB_WORKSPACE/pipeline/render.mjs" stills "$FRAMES" 1 0.9
