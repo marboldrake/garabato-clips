@@ -63,7 +63,7 @@ const srv = http.createServer((q, s) => {
   if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'Content-Type': mime(p) });
   fs.createReadStream(p).pipe(s);
-});
+}).listen(0, '127.0.0.1');
 await new Promise((r) => srv.on('listening', r));
 const url = `http://127.0.0.1:${srv.address().port}/index.html${process.env.HASH || ''}`;
 console.log(`serve ${root} -> ${url}`);
