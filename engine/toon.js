@@ -923,14 +923,14 @@ export const OUTFITS = {
   workA: { tunic: "#8a5d3b", skin: "#f5c9a0", cap: "#c2733a", apron: "#d8c9a6" },
   workB: { tunic: "#3f6a6f", skin: "#ecd0b6", cap: "#5b4a8a", moustache: "#4a3020" },
   // 1518 Strasbourg cast
-  dancerA: { dress: "#8f5a3a", skin: SKIN, hair: "#6b4a2e" },
-  dancerB: { dress: "#4f6b5a", skin: "#f5c9a0", hair: "#2b211c" },
+  dancerA: { dress: "#8f5a3a", tunic: "#6f4a30", skin: SKIN, hair: "#6b4a2e" },
+  dancerB: { dress: "#4f6b5a", tunic: "#3d5546", skin: "#f5c9a0", hair: "#2b211c" },
   dancerC: { tunic: "#4f6f9a", skin: SKIN, cap: "#8a3f34", hair: "#3b2a20" },
   dancerD: { tunic: "#c08a3e", skin: "#ecd0b6", cap: "#3f5a3f" },
   musicianA: { tunic: "#6a4f8f", skin: "#f5c9a0", cap: "#c9a15a", moustache: "#4a3020" },
   musicianB: { tunic: "#3f6a6f", skin: "#c99067", cap: "#3a2f2a", beard: "#3a2f2a" },
-  doctor: { dress: "#2f2a35", skin: "#e8c9a8", cap: "#1f1a24", beard: "#e8e2d4", brows: "#e8e2d4", stout: true },
-  council: { dress: "#6b2f2f", skin: "#f5c9a0", cap: "#241f1a", beard: "#d8d2c4", stout: true },
+  doctor: { dress: "#2f2a35", tunic: "#241f2a", skin: "#e8c9a8", cap: "#1f1a24", beard: "#e8e2d4", brows: "#e8e2d4", stout: true },
+  council: { dress: "#6b2f2f", tunic: "#5a2626", skin: "#f5c9a0", cap: "#241f1a", beard: "#d8d2c4", stout: true },
 };
 
 /** galea: iron bowl, brass brow band, cheek guards, transverse red crest */
@@ -1176,3 +1176,4 @@ export const fxDrip = (p) => p.ell(300, 500, 40, 64, "#9fd4ff", 10);
 export const fxWood = (p, seed) => { p.poly([[200, 420], [400, 400], [420, 560], [230, 600]], "#5b3d22", 14); p.stroke([[240, 450], [380, 440]], 6, "#3a2614"); p.ell(330, 520, 26, 18, "#4d7a32", 0); };
 
 export const headCenter = (seed = 3) => { const H = headBlob(seed, 118, 0), HH = 2 * H.b; return 975 - 1.38 * HH - 1.08 * HH - H.b; };
+
