@@ -26,6 +26,20 @@ shorts/<slug>/            script.txt, story.js, audio.json, voice_plan.json (opt
 
 Everything is deterministic: same script and timing in, same MP4 out.
 
+## En español (resumen rápido)
+
+- **Todo se renderiza en GitHub**: pestaña *Actions* → **Render short** → *Run workflow*.
+  `mode: stills` genera una hoja de contactos en ~5 min; `mode: full` genera el MP4 y,
+  con `make_release`, lo publica como Release.
+- **Añadir un vídeo**: copia `shorts/_template` a `shorts/<slug>/`, escribe `script.txt`,
+  adapta `story.js` (el `TOTAL` debe ser duración de la voz × 30) y `audio.json`.
+  Al hacer push a `main` se renderiza solo.
+- **Voz**: en CI se genera con `edge-tts` a partir de `voice_plan.json` (timings exactos).
+  Si subes tu propio `voice.mp3` (ElevenLabs, etc.), se usa ese y manda el timing real.
+- **Salida**: `out/<slug>.mp4` (1080×1920, 30 fps, H.264 + AAC), `out/qa_sheet.jpg`,
+  `out/summary.json`; en Actions quedan como artefactos `video-<slug>` y `stills-<slug>`.
+- **Coste**: repo público = minutos gratis. Un short de 20 s con 6 shards ≈ 45 min de runner.
+
 ## Quick start (local)
 
 Requirements: Node 22+, Python 3.10+ with `numpy` + `Pillow`, ffmpeg, Playwright + Chromium.
