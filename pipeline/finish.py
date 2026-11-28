@@ -26,6 +26,30 @@ def slugify(s):
     return s or "short"
 
 
+def loudnorm_two_pass(src, dst):
+    """Measure then apply linear loudnorm so the master really lands on -14 LUFS."""
+    p = run(["ffmpeg", "-hide_banner", "-i", src, "-af",
+             "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json", "-f", "null", "-"])
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p.stderr, re.S)
+    if m:
+        try:
+            j = json.loads(m.group(0))
+            af = ("loudnorm=I=-14:TP=-1.5:LRA=7:"
+                  f"measured_I={j['input_i']}:measured_TP={j['input_tp']}:"
+                  f"measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:"
+                  f"offset={j['target_offset']}:linear=true,apad=pad_dur=0.1")
+            p2 = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af,
+                      "-ar", "48000", "-ac", "2", dst])
+            if p2.returncode == 0:
+                return
+        except (KeyError, ValueError, json.JSONDecodeError):
+            pass
+    p = run(["ffmpeg", "-v", "error", "-y", "-i", src,
+             "-af", "loudnorm=I=-14:TP=-1.5:LRA=7,apad=pad_dur=0.1", "-ar", "48000", "-ac", "2", dst])
+    if p.returncode:
+        raise SystemExit(f"loudnorm failed: {p.stderr.strip()}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
@@ -51,11 +75,7 @@ def main():
     slug = slugify(plan["short"])
     mp4 = os.path.join(outdir, f"{slug}.mp4")
 
-    p = run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(work, "mix_raw.wav"),
-             "-af", "loudnorm=I=-14:TP=-1.5:LRA=7,apad=pad_dur=0.1", "-ar", "48000", "-ac", "2",
-             os.path.join(work, "mix.wav")])
-    if p.returncode:
-        raise SystemExit(f"loudnorm failed: {p.stderr.strip()}")
+    loudnorm_two_pass(os.path.join(work, "mix_raw.wav"), os.path.join(work, "mix.wav"))
 
     p = run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-start_number", "0",
              "-i", os.path.join(frames_dir, "f%04d.jpg"),

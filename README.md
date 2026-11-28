@@ -2,6 +2,8 @@
 
 Cartoon shorts generated end to end, rendered in GitHub Actions.
 
+<img src="docs/preview.jpg" alt="The Soldier Who Never Left - four frames" width="300">
+
 **script → voiceover → 1080×1920 MP4 with music and SFX**, all from a Git push. The heavy
 work (592 zero-GPU WebGL frames per 20 s short) runs as parallel GitHub Actions jobs, so
 nothing needs to run on your machine except editing a script.
@@ -55,8 +57,13 @@ is the supported one.
 Artifacts per run: `video-<slug>` (MP4 + QA sheet + summary), `stills-<slug>`, `plan`
 (timings and voice). Releases are tagged `render-<run>-<attempt>`.
 
-`chunks` multiplies runner usage: 6 shards × ~12 min ≈ 72 job-minutes per 20 s short.
+Measured on `ubuntu-24.04`: **2.4 s/frame** per shard (SwiftShader WebGL), so a 592-frame
+short with 6 shards takes about 25 minutes wall-clock and ~45 job-minutes. `chunks`
+multiplies runner usage: 6 shards × ~12 min ≈ 72 job-minutes per 20 s short.
 Keep the repo public if you do not want to pay for that.
+
+The workflows pin `ubuntu-24.04`: Playwright's browser builds do not support the
+`ubuntu-latest` (26.04) image yet.
 
 ## Add a new short
 

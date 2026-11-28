@@ -40,12 +40,25 @@ def all_shorts():
                   if os.path.exists(os.path.join(root, d, "story.js")))
 
 
-def changed_shorts():
-    p = subprocess.run(["git", "diff", "--name-only", "HEAD^", "HEAD"], cwd=REPO,
+def changed_shorts(base=""):
+    if base and set(base) != {"0"}:
+        rng = [f"{base}..HEAD"]
+    else:
+        rng = ["HEAD^", "HEAD"]
+    p = subprocess.run(["git", "diff", "--name-only", *rng], cwd=REPO,
                        capture_output=True, text=True)
     files = p.stdout.splitlines() if p.returncode == 0 else []
     dirs = sorted({f.split("/")[1] for f in files if f.startswith("shorts/") and len(f.split("/")) > 2})
     return [d for d in dirs if os.path.exists(os.path.join(REPO, "shorts", d, "story.js"))]
+
+
+def empty_outputs(mode):
+    out("mode", mode)
+    out("skip", "true")
+    out("shorts", "[]")
+    out("matrix", json.dumps([{"short": "none", "shard": 0, "start": 0, "end": 0,
+                               "total": 0, "title": ""}], separators=(",", ":")))
+    out("stills", json.dumps([{"short": "none", "title": "", "frames": [0]}], separators=(",", ":")))
 
 
 def main():
@@ -54,12 +67,17 @@ def main():
     ap.add_argument("--mode", default="full", choices=["full", "stills"])
     ap.add_argument("--chunks", type=int, default=6)
     ap.add_argument("--event", default="workflow_dispatch")
+    ap.add_argument("--base", default="", help="commit before the push (github.event.before)")
     args = ap.parse_args()
 
     if args.short:
         shorts = [args.short]
     elif args.event == "push":
-        shorts = changed_shorts() or all_shorts()
+        shorts = changed_shorts(args.base)
+        if not shorts:
+            print("push changed no short folder: nothing to render")
+            empty_outputs(args.mode)
+            return
     else:
         shorts = all_shorts()
     if not shorts:
@@ -95,6 +113,7 @@ def main():
         summary.append({"short": s, "title": plan["title"], "total": plan["total"],
                         "duration": plan["duration"], "chunks": plan["chunks"]})
 
+    out("skip", "false")
     out("shorts", json.dumps(summary, separators=(",", ":")))
     if args.mode == "stills":
         out("stills", json.dumps(stills, separators=(",", ":")))
